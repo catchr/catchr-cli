@@ -10,5 +10,10 @@ sdk/src/models/get_identity_401_response.rs
 sdk/src/models/me.rs
 sdk/src/models/mod.rs
 sdk/src/models/organization.rs
+sdk/src/models/usage.rs
+sdk/src/models/usage_account.rs
+sdk/src/models/usage_quota.rs
+sdk/src/models/usage_summary.rs
 src/main.rs
+usage.json
 verify.py
