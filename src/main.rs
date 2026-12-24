@@ -29,6 +29,8 @@ enum Command {
     },
     #[command(about = "Identify the organization associated with the API key")]
     Me,
+    #[command(about = "Get organization usage and limits for the last 30 days")]
+    Usage,
 }
 
 #[derive(Subcommand)]
@@ -41,6 +43,41 @@ enum Auth {
 
 fn entry(profile: &str) -> Result<keyring::Entry> {
     Ok(keyring::Entry::new("catchr-cli", profile)?)
+}
+
+fn print_usage(usage: &catchr::models::Usage) {
+    println!("{} to {}", usage.period_start, usage.as_of);
+    for (label, quota) in [
+        ("Platforms", &usage.summary.platforms),
+        ("Accounts", &usage.summary.accounts),
+    ] {
+        let limit = quota
+            .limit
+            .map_or_else(|| "Unlimited".to_owned(), |value| value.to_string());
+        println!("{label:<12} {} / {limit}", quota.used);
+    }
+    if !usage.platforms.is_empty() {
+        println!(
+            "{}",
+            usage.platforms.join(", ").replace(char::is_control, " ")
+        );
+    }
+    if !usage.accounts.is_empty() {
+        println!("Platform\tID\tName\tLast used");
+        for account in &usage.accounts {
+            println!(
+                "{}",
+                [
+                    &account.platform,
+                    &account.id,
+                    &account.name,
+                    &account.last_used_at
+                ]
+                .map(|value| value.replace(char::is_control, " "))
+                .join("\t")
+            );
+        }
+    }
 }
 
 async fn run(args: Args) -> Result<()> {
@@ -83,6 +120,16 @@ async fn run(args: Args) -> Result<()> {
             };
             match command {
                 Command::Me => serde_json::to_value(client.me().await?)?,
+                Command::Usage => {
+                    let usage = client.usage().await?;
+                    if !args.json {
+                        if !args.quiet {
+                            print_usage(&usage);
+                        }
+                        return Ok(());
+                    }
+                    serde_json::to_value(usage)?
+                }
                 Command::Auth { .. } => unreachable!(),
             }
         }
