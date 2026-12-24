@@ -1,0 +1,14 @@
+.github/workflows/client.yml
+.gitignore
+Cargo.lock
+Cargo.toml
+README.md
+openapi.json
+sdk/Cargo.toml
+sdk/src/lib.rs
+sdk/src/models/get_identity_401_response.rs
+sdk/src/models/me.rs
+sdk/src/models/mod.rs
+sdk/src/models/organization.rs
+src/main.rs
+verify.py

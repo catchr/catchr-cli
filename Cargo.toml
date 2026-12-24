@@ -1,0 +1,18 @@
+[package]
+name = "catchr-cli"
+version = "0.1.0"
+edition = "2021"
+description = "Catchr public API command line client"
+repository = "https://github.com/catchr/catchr-cli"
+
+[[bin]]
+name = "catchr"
+path = "src/main.rs"
+
+[dependencies]
+catchr = { path = "sdk", version = "=0.1.0" }
+clap = { version = "4.5", features = ["derive"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+serde_json = "1"
+rpassword = "7"
+keyring = { version = "3.6", features = ["apple-native", "windows-native", "linux-native"] }

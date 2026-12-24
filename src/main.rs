@@ -1,0 +1,124 @@
+use catchr::Catchr;
+use clap::{Parser, Subcommand};
+use std::{env, error::Error, process::ExitCode};
+
+type Result<T> = std::result::Result<T, Box<dyn Error>>;
+
+#[derive(Parser)]
+#[command(
+    version,
+    about = "Catchr public API. Set CATCHR_API_KEY or run catchr auth login."
+)]
+struct Args {
+    #[arg(long, global = true, default_value = "default")]
+    profile: String,
+    #[arg(long, global = true, conflicts_with = "quiet")]
+    json: bool,
+    #[arg(short, long, global = true)]
+    quiet: bool,
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Manage API keys in the operating system keyring
+    Auth {
+        #[command(subcommand)]
+        action: Auth,
+    },
+    #[command(about = "Identify the organization associated with the API key")]
+    Me,
+}
+
+#[derive(Subcommand)]
+enum Auth {
+    /// Validate and save a company API key
+    Login,
+    /// Remove the saved key for this profile
+    Logout,
+}
+
+fn entry(profile: &str) -> Result<keyring::Entry> {
+    Ok(keyring::Entry::new("catchr-cli", profile)?)
+}
+
+async fn run(args: Args) -> Result<()> {
+    let output = match args.command {
+        Command::Auth { action } => {
+            let store = entry(&args.profile)?;
+            match action {
+                Auth::Login => {
+                    let key = rpassword::prompt_password("Catchr API key: ")?;
+                    let key = key.trim();
+                    if key.is_empty() {
+                        return Err("Missing API key".into());
+                    }
+                    Catchr::new(key)?.me().await?;
+                    store.set_password(key)?;
+                    serde_json::json!({"status":"signed in"})
+                }
+                Auth::Logout => {
+                    store.delete_credential()?;
+                    serde_json::json!({"status":"signed out"})
+                }
+            }
+        }
+        command => {
+            // Never send a key from the OS keyring to an overridden server.
+            let client = match env::var("CATCHR_API_KEY") {
+                Ok(key) if !key.trim().is_empty() => match env::var("CATCHR_BASE_URL") {
+                    Ok(url) => Catchr::with_base_url(key, &url)?,
+                    Err(_) => Catchr::new(key)?,
+                },
+                _ => {
+                    if env::var_os("CATCHR_BASE_URL").is_some() {
+                        return Err("A custom URL requires CATCHR_API_KEY".into());
+                    }
+                    let key = entry(&args.profile)?
+                        .get_password()
+                        .map_err(|_| "Run catchr auth login or set CATCHR_API_KEY")?;
+                    Catchr::new(key)?
+                }
+            };
+            match command {
+                Command::Me => serde_json::to_value(client.me().await?)?,
+                Command::Auth { .. } => unreachable!(),
+            }
+        }
+    };
+    if !args.quiet {
+        if args.json {
+            println!("{output}");
+        } else if let Some(org) = output.get("organization") {
+            println!(
+                "Organization    {}\nID              {}",
+                org["name"].as_str().unwrap_or_default(),
+                org["id"].as_str().unwrap_or_default()
+            );
+        } else {
+            println!("{output:#}");
+        }
+    }
+    Ok(())
+}
+
+#[tokio::main]
+async fn main() -> ExitCode {
+    match run(Args::parse()).await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("catchr: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use clap::CommandFactory;
+    #[test]
+    fn valid_commands() {
+        super::Args::command().debug_assert();
+    }
+}
