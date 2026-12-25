@@ -2,12 +2,26 @@
 
 Private preview of the Catchr public API. Build from this checkout with `cargo install --locked --path .`.
 
-## Discover connectors and check organization usage
+## Discover connectors, inspect inventory and check organization usage
 
 Supply `CATCHR_API_KEY` through your environment or secret manager. Keep the key
 out of source control and browser code. Use a server with Catchr public API v1
 enabled. Run each example separately. The lookup for an unknown action
 demonstrates HTTP 404.
+
+### GET /v1/accounts – List accounts across sources grouped by platform and account ID
+
+~~~sh
+catchr accounts list --scope available --platform facebook-ads
+catchr accounts list --scope available --platform facebook-ads --json
+~~~
+
+### GET /v1/accounts/{platform}/{id} – Get one account and its source activations
+
+~~~sh
+catchr accounts get facebook-ads act_111
+catchr accounts get facebook-ads act_111 --json
+~~~
 
 ### GET /v1/connectors – List available connectors
 
@@ -58,6 +72,20 @@ catchr connectors source field shopify customer/city
 catchr connectors source field shopify customer/city --json
 ~~~
 
+### GET /v1/destinations – List configured export destinations
+
+~~~sh
+catchr destinations list --platform big-query
+catchr destinations list --platform big-query --json
+~~~
+
+### GET /v1/destinations/{id} – Inspect a destination and its public settings
+
+~~~sh
+catchr destinations get 1
+catchr destinations get 1 --json
+~~~
+
 ### GET /v1/me – Identify the organization associated with the API key
 
 ~~~sh
@@ -70,6 +98,27 @@ catchr me --json
 ~~~sh
 catchr usage
 catchr usage --json
+~~~
+
+### GET /v1/sources – List configured sources and account counts
+
+~~~sh
+catchr sources list --include accounts
+catchr sources list --include accounts --json
+~~~
+
+### GET /v1/sources/{id} – Inspect a configured source
+
+~~~sh
+catchr sources get 1 --include accounts
+catchr sources get 1 --include accounts --json
+~~~
+
+### GET /v1/sources/{id}/accounts – List accounts with activation relative to one source
+
+~~~sh
+catchr sources accounts 1 --scope inactive
+catchr sources accounts 1 --scope inactive --json
 ~~~
 
 Set CATCHR_API_KEY for scripts. For interactive use, run catchr auth login and catchr auth logout with the same --profile. Linux uses the kernel keyring. Use --quiet for exit status only. The sdk directory is an exact source snapshot of catchr-rust.
@@ -95,4 +144,4 @@ No real credentials are required.
 
 Generated from Catchr public OpenAPI 1.0.0 by Atome.
 Submit changes to the generation templates there. The bundled contract SHA-256 is
-`3a0e5a5f946de23e78aa6e54f07ef5bce6347b277067693ff1c81f8df2c2d782`.
+`189fd98658d565f3f4cfa8d8a9720746c88b587878c83d56e06d7c0a3a51c434`.

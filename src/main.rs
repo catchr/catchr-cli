@@ -60,6 +60,72 @@ enum ConnectorsSource {
         options: String,
     },
 }
+#[derive(Subcommand)]
+enum Sources {
+    #[command(about = "List configured sources and account counts")]
+    List {
+        #[arg(long, help = "Exact connector ID")]
+        platform: Option<String>,
+        #[arg(long, help = "Connection status", value_parser = ["active", "expired", "error", "pending"])]
+        status: Option<String>,
+        #[arg(long, help = "Use accounts to include activated accounts on each source", value_parser = ["accounts"])]
+        include: Option<String>,
+        #[arg(long, help = "Page size from 1 to 100")]
+        limit: Option<u32>,
+        #[arg(long, help = "Next cursor from the same list and filters")]
+        cursor: Option<String>,
+    },
+    #[command(about = "Inspect a configured source")]
+    Get {
+        id: String,
+        #[arg(long, help = "Use accounts to include activated accounts on each source", value_parser = ["accounts"])]
+        include: Option<String>,
+    },
+    #[command(about = "List accounts with activation relative to one source")]
+    Accounts {
+        id: String,
+        #[arg(long, help = "active by default, available for all discovered accounts, inactive for those with no active source in this scope", value_parser = ["active", "available", "inactive"])]
+        scope: Option<String>,
+        #[arg(long, help = "Text in the account ID or name")]
+        search: Option<String>,
+        #[arg(long, help = "Page size from 1 to 100")]
+        limit: Option<u32>,
+        #[arg(long, help = "Next cursor from the same list and filters")]
+        cursor: Option<String>,
+    },
+}
+#[derive(Subcommand)]
+enum Accounts {
+    #[command(about = "List accounts across sources grouped by platform and account ID")]
+    List {
+        #[arg(long, help = "Exact connector ID")]
+        platform: Option<String>,
+        #[arg(long, help = "active by default, available for all discovered accounts, inactive for those with no active source in this scope", value_parser = ["active", "available", "inactive"])]
+        scope: Option<String>,
+        #[arg(long, help = "Text in the account ID or name")]
+        search: Option<String>,
+        #[arg(long, help = "Page size from 1 to 100")]
+        limit: Option<u32>,
+        #[arg(long, help = "Next cursor from the same list and filters")]
+        cursor: Option<String>,
+    },
+    #[command(about = "Get one account and its source activations")]
+    Get { platform: String, id: String },
+}
+#[derive(Subcommand)]
+enum Destinations {
+    #[command(about = "List configured export destinations")]
+    List {
+        #[arg(long, help = "Exact connector ID")]
+        platform: Option<String>,
+        #[arg(long, help = "Page size from 1 to 100")]
+        limit: Option<u32>,
+        #[arg(long, help = "Next cursor from the same list and filters")]
+        cursor: Option<String>,
+    },
+    #[command(about = "Inspect a destination and its public settings")]
+    Get { id: String },
+}
 use clap::{Parser, Subcommand};
 use std::{env, error::Error, process::ExitCode};
 
@@ -90,6 +156,12 @@ enum Command {
     },
     #[command(subcommand, about = "Discover connectors")]
     Connectors(Box<Connectors>),
+    #[command(subcommand, about = "Inspect configured sources")]
+    Sources(Box<Sources>),
+    #[command(subcommand, about = "Find accounts across sources")]
+    Accounts(Box<Accounts>),
+    #[command(subcommand, about = "Inspect export destinations")]
+    Destinations(Box<Destinations>),
     #[command(about = "Identify the organization associated with the API key")]
     Me,
     #[command(about = "Get organization usage and limits for the last 30 days")]
@@ -265,6 +337,89 @@ async fn run(args: Args) -> Result<()> {
                             )
                             .await?,
                     )?,
+                },
+                Command::Sources(command) => match *command {
+                    Sources::List {
+                        platform,
+                        status,
+                        include,
+                        limit,
+                        cursor,
+                    } => serde_json::to_value(
+                        client
+                            .list_sources(&catchr::ListSourcesParams {
+                                platform,
+                                status,
+                                include,
+                                limit,
+                                cursor,
+                            })
+                            .await?,
+                    )?,
+                    Sources::Get { id, include } => serde_json::to_value(
+                        client
+                            .get_source(&id, &catchr::GetSourceParams { include })
+                            .await?,
+                    )?,
+                    Sources::Accounts {
+                        id,
+                        scope,
+                        search,
+                        limit,
+                        cursor,
+                    } => serde_json::to_value(
+                        client
+                            .list_source_accounts(
+                                &id,
+                                &catchr::ListSourceAccountsParams {
+                                    scope,
+                                    search,
+                                    limit,
+                                    cursor,
+                                },
+                            )
+                            .await?,
+                    )?,
+                },
+                Command::Accounts(command) => match *command {
+                    Accounts::List {
+                        platform,
+                        scope,
+                        search,
+                        limit,
+                        cursor,
+                    } => serde_json::to_value(
+                        client
+                            .list_accounts(&catchr::ListAccountsParams {
+                                platform,
+                                scope,
+                                search,
+                                limit,
+                                cursor,
+                            })
+                            .await?,
+                    )?,
+                    Accounts::Get { platform, id } => {
+                        serde_json::to_value(client.get_account(&platform, &id).await?)?
+                    }
+                },
+                Command::Destinations(command) => match *command {
+                    Destinations::List {
+                        platform,
+                        limit,
+                        cursor,
+                    } => serde_json::to_value(
+                        client
+                            .list_destinations(&catchr::ListDestinationsParams {
+                                platform,
+                                limit,
+                                cursor,
+                            })
+                            .await?,
+                    )?,
+                    Destinations::Get { id } => {
+                        serde_json::to_value(client.get_destination(&id).await?)?
+                    }
                 },
                 Command::Auth { .. } => unreachable!(),
             }

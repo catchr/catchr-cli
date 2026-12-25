@@ -4,9 +4,14 @@ Cargo.lock
 Cargo.toml
 README.md
 examples.json
+inventory.json
 openapi.json
 sdk/Cargo.toml
 sdk/src/lib.rs
+sdk/src/models/account.rs
+sdk/src/models/account_counts.rs
+sdk/src/models/account_list.rs
+sdk/src/models/account_source.rs
 sdk/src/models/action_capability.rs
 sdk/src/models/action_definition.rs
 sdk/src/models/connector.rs
@@ -20,7 +25,9 @@ sdk/src/models/connector_fields.rs
 sdk/src/models/connector_list.rs
 sdk/src/models/connector_option.rs
 sdk/src/models/connector_summary.rs
+sdk/src/models/destination.rs
 sdk/src/models/destination_capability.rs
+sdk/src/models/destination_list.rs
 sdk/src/models/field_pagination.rs
 sdk/src/models/get_identity_401_response.rs
 sdk/src/models/me.rs
@@ -28,7 +35,9 @@ sdk/src/models/mod.rs
 sdk/src/models/option_choice.rs
 sdk/src/models/option_choice_value.rs
 sdk/src/models/organization.rs
+sdk/src/models/source.rs
 sdk/src/models/source_capability.rs
+sdk/src/models/source_list.rs
 sdk/src/models/usage.rs
 sdk/src/models/usage_account.rs
 sdk/src/models/usage_quota.rs
