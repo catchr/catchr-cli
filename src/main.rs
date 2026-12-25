@@ -1,4 +1,65 @@
 use catchr::Catchr;
+#[derive(Subcommand)]
+enum Connectors {
+    #[command(about = "List available connectors")]
+    List {
+        #[arg(long, help = "Category slug such as ads")]
+        category: Option<String>,
+        #[arg(long, help = "source, destination or actions")]
+        capability: Option<String>,
+    },
+    #[command(about = "Describe the capabilities and options of a connector")]
+    Get { platform: String },
+    #[command(subcommand)]
+    Actions(ConnectorsActions),
+    #[command(about = "Describe destination job options")]
+    Destination { platform: String },
+    #[command(subcommand)]
+    Source(ConnectorsSource),
+}
+#[derive(Subcommand)]
+enum ConnectorsActions {
+    #[command(about = "List supported actions")]
+    List { platform: String },
+    #[command(about = "Describe an available action")]
+    Get { platform: String, id: String },
+}
+#[derive(Subcommand)]
+enum ConnectorsSource {
+    #[command(about = "Search fields for a connector, report or connected account")]
+    Fields {
+        platform: String,
+        #[arg(long, help = "metric or dimension")]
+        kind: Option<String>,
+        #[arg(long, help = "Text in the ID, name or description")]
+        search: Option<String>,
+        #[arg(long, help = "Field group")]
+        group: Option<String>,
+        #[arg(long, help = "native, calculated or dynamic")]
+        origin: Option<String>,
+        #[arg(long, help = "Page size")]
+        limit: Option<u32>,
+        #[arg(long, help = "Continuation from the same search")]
+        cursor: Option<String>,
+        #[arg(long, help = "Source ID paired with account_id")]
+        source_id: Option<String>,
+        #[arg(long, help = "Active account ID on the source")]
+        account_id: Option<String>,
+        #[arg(long, default_value = "{}", help = "Source options as JSON")]
+        options: String,
+    },
+    #[command(about = "Describe one field for the selected context")]
+    Field {
+        platform: String,
+        id: String,
+        #[arg(long, help = "Source ID paired with account_id")]
+        source_id: Option<String>,
+        #[arg(long, help = "Active account ID on the source")]
+        account_id: Option<String>,
+        #[arg(long, default_value = "{}", help = "Source options as JSON")]
+        options: String,
+    },
+}
 use clap::{Parser, Subcommand};
 use std::{env, error::Error, process::ExitCode};
 
@@ -27,6 +88,8 @@ enum Command {
         #[command(subcommand)]
         action: Auth,
     },
+    #[command(subcommand, about = "Discover connectors")]
+    Connectors(Box<Connectors>),
     #[command(about = "Identify the organization associated with the API key")]
     Me,
     #[command(about = "Get organization usage and limits for the last 30 days")]
@@ -130,6 +193,79 @@ async fn run(args: Args) -> Result<()> {
                     }
                     serde_json::to_value(usage)?
                 }
+                Command::Connectors(command) => match *command {
+                    Connectors::List {
+                        category,
+                        capability,
+                    } => serde_json::to_value(
+                        client
+                            .list_connectors(&catchr::ListConnectorsParams {
+                                category,
+                                capability,
+                            })
+                            .await?,
+                    )?,
+                    Connectors::Get { platform } => {
+                        serde_json::to_value(client.get_connector(&platform).await?)?
+                    }
+                    Connectors::Actions(ConnectorsActions::List { platform }) => {
+                        serde_json::to_value(client.list_connector_actions(&platform).await?)?
+                    }
+                    Connectors::Actions(ConnectorsActions::Get { platform, id }) => {
+                        serde_json::to_value(client.get_connector_action(&platform, &id).await?)?
+                    }
+                    Connectors::Destination { platform } => {
+                        serde_json::to_value(client.get_connector_destination(&platform).await?)?
+                    }
+                    Connectors::Source(ConnectorsSource::Fields {
+                        platform,
+                        kind,
+                        search,
+                        group,
+                        origin,
+                        limit,
+                        cursor,
+                        source_id,
+                        account_id,
+                        options,
+                    }) => serde_json::to_value(
+                        client
+                            .list_connector_fields(
+                                &platform,
+                                &catchr::ListConnectorFieldsParams {
+                                    kind,
+                                    search,
+                                    group,
+                                    origin,
+                                    limit,
+                                    cursor,
+                                    source_id,
+                                    account_id,
+                                    options: serde_json::from_str(&options)?,
+                                },
+                            )
+                            .await?,
+                    )?,
+                    Connectors::Source(ConnectorsSource::Field {
+                        platform,
+                        id,
+                        source_id,
+                        account_id,
+                        options,
+                    }) => serde_json::to_value(
+                        client
+                            .get_connector_field(
+                                &platform,
+                                &id,
+                                &catchr::GetConnectorFieldParams {
+                                    source_id,
+                                    account_id,
+                                    options: serde_json::from_str(&options)?,
+                                },
+                            )
+                            .await?,
+                    )?,
+                },
                 Command::Auth { .. } => unreachable!(),
             }
         }
