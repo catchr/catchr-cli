@@ -154,6 +154,11 @@ enum Command {
         #[command(subcommand)]
         action: Auth,
     },
+    /// Query accounts with a JSON body. Read from stdin with --body -.
+    Query {
+        #[arg(long, allow_hyphen_values = true)]
+        body: String,
+    },
     #[command(subcommand, about = "Discover connectors")]
     Connectors(Box<Connectors>),
     #[command(subcommand, about = "Inspect configured sources")]
@@ -254,6 +259,26 @@ async fn run(args: Args) -> Result<()> {
                 }
             };
             match command {
+                Command::Query { body } => {
+                    let query: catchr::models::Query = if body == "-" {
+                        serde_json::from_reader(std::io::stdin().lock())?
+                    } else {
+                        serde_json::from_str(&body)?
+                    };
+                    match client.query(&query).await? {
+                        catchr::QueryResult::Rows(rows) => serde_json::to_value(rows)?,
+                        catchr::QueryResult::Csv(text) => {
+                            if !args.quiet {
+                                if args.json {
+                                    println!("{}", serde_json::to_string(&text)?);
+                                } else {
+                                    print!("{text}");
+                                }
+                            }
+                            return Ok(());
+                        }
+                    }
+                }
                 Command::Me => serde_json::to_value(client.me().await?)?,
                 Command::Usage => {
                     let usage = client.usage().await?;

@@ -6,6 +6,7 @@ README.md
 examples.json
 inventory.json
 openapi.json
+query.json
 sdk/Cargo.toml
 sdk/src/lib.rs
 sdk/src/models/account.rs
@@ -35,6 +36,9 @@ sdk/src/models/mod.rs
 sdk/src/models/option_choice.rs
 sdk/src/models/option_choice_value.rs
 sdk/src/models/organization.rs
+sdk/src/models/query.rs
+sdk/src/models/query_account.rs
+sdk/src/models/query_filter.rs
 sdk/src/models/source.rs
 sdk/src/models/source_capability.rs
 sdk/src/models/source_list.rs
