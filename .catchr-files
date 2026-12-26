@@ -30,7 +30,8 @@ sdk/src/models/destination.rs
 sdk/src/models/destination_capability.rs
 sdk/src/models/destination_list.rs
 sdk/src/models/field_pagination.rs
-sdk/src/models/get_identity_401_response.rs
+sdk/src/models/list_accounts_400_response.rs
+sdk/src/models/list_accounts_401_response.rs
 sdk/src/models/me.rs
 sdk/src/models/mod.rs
 sdk/src/models/option_choice.rs
