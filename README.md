@@ -1,6 +1,7 @@
 # Catchr CLI
 
 [![Client checks](https://github.com/catchr/catchr-cli/actions/workflows/client.yml/badge.svg?branch=main)](https://github.com/catchr/catchr-cli/actions/workflows/client.yml)
+[![Latest version](https://img.shields.io/github/v/release/catchr/catchr-cli)](https://github.com/catchr/catchr-cli/releases/latest)
 [![License MIT](https://img.shields.io/badge/license-MIT-7d41f5)](LICENSE)
 [![API v1](https://img.shields.io/badge/Catchr_API-v1-1c1642)](https://docs.catchr.io/api/)
 
@@ -8,9 +9,22 @@
 
 Explore connected accounts in your terminal, then put the same commands to work in a scheduled report or a coding agent’s workflow.
 
-[Get started](#install-from-source) · [API reference](https://docs.catchr.io/api/) · [AI & MCP](https://docs.catchr.io/ai/) · [Open Catchr](https://app.catchr.io/)
+[Get started](#install) · [API reference](https://docs.catchr.io/api/) · [AI & MCP](https://docs.catchr.io/ai/) · [Open Catchr](https://app.catchr.io/)
 
 [![Catchr connects Google Ads, Meta Ads, Google Analytics, TikTok, Shopify and LinkedIn to Claude, ChatGPT, Looker Studio, Power BI, Google Sheets, BigQuery and the Catchr API.](assets/catchr.png)](https://www.catchr.io/)
+
+## Install
+
+On macOS (Apple Silicon) or Linux (x86-64), use Homebrew.
+
+~~~sh
+brew install catchr/tap/catchr
+~~~
+
+For Windows (x86-64) or a standalone installation, [download the latest CLI](https://github.com/catchr/catchr-cli/releases/latest). Verify the archive against its SHA-256 file, extract it and add the executable to your PATH. Run `catchr --version` to check your installation.
+
+[Set up your workspace](#verify-your-workspace) to make your first request.
+The examples below use the [source checkout](#install-from-source) and its sample files.
 
 ## Which campaigns got clicks in the last seven days?
 
