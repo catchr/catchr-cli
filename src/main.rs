@@ -180,6 +180,8 @@ enum Command {
 
 #[derive(Subcommand)]
 enum Analytics {
+    #[command(subcommand)]
+    CustomFields(CustomFields),
     /// Query multiple platforms with a JSON body. Read from stdin with --body -.
     Query {
         #[arg(long, allow_hyphen_values = true)]
@@ -202,6 +204,83 @@ enum Auth {
 
 fn entry(profile: &str) -> Result<keyring::Entry> {
     Ok(keyring::Entry::new("catchr-cli", profile)?)
+}
+
+#[derive(Subcommand)]
+enum CustomFields {
+    #[command(subcommand)]
+    Expressions(Expressions),
+    #[command(subcommand)]
+    Functions(Functions),
+    List {
+        #[arg(long)]
+        search: Option<String>,
+        #[arg(long)]
+        r#type: Option<String>,
+        #[arg(long)]
+        archived: Option<String>,
+        #[arg(long)]
+        cursor: Option<String>,
+        #[arg(long)]
+        limit: Option<u32>,
+    },
+    Create {
+        #[arg(long, allow_hyphen_values = true)]
+        body: String,
+        #[arg(long)]
+        idempotency_key: String,
+    },
+    Get {
+        id: String,
+    },
+    Update {
+        id: String,
+        #[arg(long, allow_hyphen_values = true)]
+        body: String,
+    },
+    Delete {
+        id: String,
+        #[arg(long)]
+        if_match: String,
+    },
+    Archive {
+        id: String,
+        #[arg(long, allow_hyphen_values = true)]
+        body: String,
+    },
+    Dependencies {
+        id: String,
+    },
+    Unarchive {
+        id: String,
+        #[arg(long, allow_hyphen_values = true)]
+        body: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum Expressions {
+    Format {
+        #[arg(long, allow_hyphen_values = true)]
+        body: String,
+    },
+    Parse {
+        #[arg(long, allow_hyphen_values = true)]
+        body: String,
+    },
+    Preview {
+        #[arg(long, allow_hyphen_values = true)]
+        body: String,
+    },
+    Validate {
+        #[arg(long, allow_hyphen_values = true)]
+        body: String,
+    },
+}
+
+#[derive(Subcommand)]
+enum Functions {
+    List {},
 }
 
 fn read_body(body: &str) -> Result<serde_json::Value> {
@@ -308,12 +387,127 @@ async fn run(args: Args) -> Result<()> {
             match command {
                 Command::Query { body } => {
                     let query: catchr::models::Query = serde_json::from_value(read_body(&body)?)?;
-                    match query_output(client.query(&query).await?, args.quiet, args.json)? {
+                    match query_output(
+                        client.analytics().query(&query).await?,
+                        args.quiet,
+                        args.json,
+                    )? {
                         Some(output) => output,
                         None => return Ok(()),
                     }
                 }
                 Command::Analytics { action } => match action {
+                    Analytics::CustomFields(command) => match command {
+                        CustomFields::List {
+                            search,
+                            r#type,
+                            archived,
+                            cursor,
+                            limit,
+                        } => {
+                            let mut params = serde_json::json!({});
+                            if let Some(value) = search {
+                                params["search"] = value.into();
+                            }
+                            if let Some(value) = r#type {
+                                params["type"] = value.into();
+                            }
+                            if let Some(value) = archived {
+                                params["archived"] = value.into();
+                            }
+                            if let Some(value) = cursor {
+                                params["cursor"] = value.into();
+                            }
+                            if let Some(value) = limit {
+                                params["limit"] = value.into();
+                            }
+                            client.analytics().custom_fields().list(&params).await?
+                        }
+                        CustomFields::Create {
+                            body,
+                            idempotency_key,
+                        } => {
+                            client
+                                .analytics()
+                                .custom_fields()
+                                .create(&read_body(&body)?, &idempotency_key)
+                                .await?
+                        }
+                        CustomFields::Expressions(Expressions::Format { body }) => {
+                            client
+                                .analytics()
+                                .custom_fields()
+                                .expressions()
+                                .format(&read_body(&body)?)
+                                .await?
+                        }
+                        CustomFields::Expressions(Expressions::Parse { body }) => {
+                            client
+                                .analytics()
+                                .custom_fields()
+                                .expressions()
+                                .parse(&read_body(&body)?)
+                                .await?
+                        }
+                        CustomFields::Expressions(Expressions::Preview { body }) => {
+                            client
+                                .analytics()
+                                .custom_fields()
+                                .expressions()
+                                .preview(&read_body(&body)?)
+                                .await?
+                        }
+                        CustomFields::Expressions(Expressions::Validate { body }) => {
+                            client
+                                .analytics()
+                                .custom_fields()
+                                .expressions()
+                                .validate(&read_body(&body)?)
+                                .await?
+                        }
+                        CustomFields::Functions(Functions::List {}) => {
+                            client
+                                .analytics()
+                                .custom_fields()
+                                .functions()
+                                .list()
+                                .await?
+                        }
+                        CustomFields::Get { id } => {
+                            client.analytics().custom_fields().get(&id).await?
+                        }
+                        CustomFields::Update { id, body } => {
+                            client
+                                .analytics()
+                                .custom_fields()
+                                .update(&id, &read_body(&body)?)
+                                .await?
+                        }
+                        CustomFields::Delete { id, if_match } => {
+                            client
+                                .analytics()
+                                .custom_fields()
+                                .delete(&id, &if_match)
+                                .await?
+                        }
+                        CustomFields::Archive { id, body } => {
+                            client
+                                .analytics()
+                                .custom_fields()
+                                .archive(&id, &read_body(&body)?)
+                                .await?
+                        }
+                        CustomFields::Dependencies { id } => {
+                            client.analytics().custom_fields().dependencies(&id).await?
+                        }
+                        CustomFields::Unarchive { id, body } => {
+                            client
+                                .analytics()
+                                .custom_fields()
+                                .unarchive(&id, &read_body(&body)?)
+                                .await?
+                        }
+                    },
                     Analytics::Query { body } => {
                         let query: catchr::models::UnifiedQuery =
                             serde_json::from_value(read_body(&body)?)?;
