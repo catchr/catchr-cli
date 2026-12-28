@@ -159,6 +159,11 @@ enum Command {
         #[arg(long, allow_hyphen_values = true)]
         body: String,
     },
+    /// Query unified marketing data and discover fields across accounts
+    Analytics {
+        #[command(subcommand)]
+        action: Analytics,
+    },
     #[command(subcommand, about = "Discover connectors")]
     Connectors(Box<Connectors>),
     #[command(subcommand, about = "Inspect configured sources")]
@@ -174,6 +179,20 @@ enum Command {
 }
 
 #[derive(Subcommand)]
+enum Analytics {
+    /// Query multiple platforms with a JSON body. Read from stdin with --body -.
+    Query {
+        #[arg(long, allow_hyphen_values = true)]
+        body: String,
+    },
+    /// List unified fields for selected accounts. Read from stdin with --body -.
+    Fields {
+        #[arg(long, allow_hyphen_values = true)]
+        body: String,
+    },
+}
+
+#[derive(Subcommand)]
 enum Auth {
     /// Validate and save a company API key
     Login,
@@ -183,6 +202,34 @@ enum Auth {
 
 fn entry(profile: &str) -> Result<keyring::Entry> {
     Ok(keyring::Entry::new("catchr-cli", profile)?)
+}
+
+fn read_body(body: &str) -> Result<serde_json::Value> {
+    Ok(if body == "-" {
+        serde_json::from_reader(std::io::stdin().lock())?
+    } else {
+        serde_json::from_str(body)?
+    })
+}
+
+fn query_output(
+    result: catchr::QueryResult,
+    quiet: bool,
+    json: bool,
+) -> Result<Option<serde_json::Value>> {
+    match result {
+        catchr::QueryResult::Rows(rows) => Ok(Some(serde_json::to_value(rows)?)),
+        catchr::QueryResult::Csv(text) => {
+            if !quiet {
+                if json {
+                    println!("{}", serde_json::to_string(&text)?);
+                } else {
+                    print!("{text}");
+                }
+            }
+            Ok(None)
+        }
+    }
 }
 
 fn print_usage(usage: &catchr::models::Usage) {
@@ -260,25 +307,31 @@ async fn run(args: Args) -> Result<()> {
             };
             match command {
                 Command::Query { body } => {
-                    let query: catchr::models::Query = if body == "-" {
-                        serde_json::from_reader(std::io::stdin().lock())?
-                    } else {
-                        serde_json::from_str(&body)?
-                    };
-                    match client.query(&query).await? {
-                        catchr::QueryResult::Rows(rows) => serde_json::to_value(rows)?,
-                        catchr::QueryResult::Csv(text) => {
-                            if !args.quiet {
-                                if args.json {
-                                    println!("{}", serde_json::to_string(&text)?);
-                                } else {
-                                    print!("{text}");
-                                }
-                            }
-                            return Ok(());
-                        }
+                    let query: catchr::models::Query = serde_json::from_value(read_body(&body)?)?;
+                    match query_output(client.query(&query).await?, args.quiet, args.json)? {
+                        Some(output) => output,
+                        None => return Ok(()),
                     }
                 }
+                Command::Analytics { action } => match action {
+                    Analytics::Query { body } => {
+                        let query: catchr::models::UnifiedQuery =
+                            serde_json::from_value(read_body(&body)?)?;
+                        match query_output(
+                            client.unified_query(&query).await?,
+                            args.quiet,
+                            args.json,
+                        )? {
+                            Some(output) => output,
+                            None => return Ok(()),
+                        }
+                    }
+                    Analytics::Fields { body } => {
+                        let selection: catchr::models::UnifiedFields =
+                            serde_json::from_value(read_body(&body)?)?;
+                        serde_json::to_value(client.unified_fields(&selection).await?)?
+                    }
+                },
                 Command::Me => serde_json::to_value(client.me().await?)?,
                 Command::Usage => {
                     let usage = client.usage().await?;

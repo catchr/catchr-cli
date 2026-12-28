@@ -57,10 +57,16 @@ sdk/src/models/query_filter.rs
 sdk/src/models/source.rs
 sdk/src/models/source_capability.rs
 sdk/src/models/source_list.rs
+sdk/src/models/unified_field.rs
+sdk/src/models/unified_field_list.rs
+sdk/src/models/unified_fields.rs
+sdk/src/models/unified_query.rs
 sdk/src/models/usage.rs
 sdk/src/models/usage_account.rs
 sdk/src/models/usage_quota.rs
 sdk/src/models/usage_summary.rs
 src/main.rs
+unified-fields.json
+unified-query.json
 usage.json
 verify.py
