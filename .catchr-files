@@ -13,6 +13,7 @@ README.md
 RELEASE.md
 SECURITY.md
 VERSION
+actions.json
 analytics-response.json
 analytics.json
 assets/catchr.png
@@ -31,6 +32,11 @@ sdk/src/models/account_list.rs
 sdk/src/models/account_source.rs
 sdk/src/models/action_capability.rs
 sdk/src/models/action_definition.rs
+sdk/src/models/action_request.rs
+sdk/src/models/action_response.rs
+sdk/src/models/action_stage_reference.rs
+sdk/src/models/action_target.rs
+sdk/src/models/action_target_result.rs
 sdk/src/models/connector.rs
 sdk/src/models/connector_action.rs
 sdk/src/models/connector_actions.rs
